@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.5
+
+- Added Simplified Chinese (`zh_CN`) from [PR #1](https://github.com/goshkow/PremiumBridge/pull/1) by @0x4E6F6374.
+- Install missing translations on startup and recognize existing files with equivalent locale names such as `zh-CN.yml`. Preserve server edits and use translated update messages when available.
+- Fixed color formatting on migration buttons, hover text and update notifications.
+- Kept English as the default and Velocity Companion at its independent version 1.0.3.
+
 ## 1.0.4
 
 - added automatic restoration of a player's previous location after AuthMe or OpeNLogin teleports them during authentication

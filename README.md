@@ -2,7 +2,7 @@
 
 # PremiumBridge
 
-PremiumBridge is a premium session manager for offline-mode Minecraft Java servers. Version 1.0.4 supports Minecraft Java 1.21.9-1.21.11, 26.1.x, and 26.2 with one backend JAR.
+PremiumBridge is a premium session manager for offline-mode Minecraft Java servers. Version 1.0.5 supports Minecraft Java 1.21.9-1.21.11, 26.1.x, and 26.2 with one backend JAR.
 
 ## Features
 
@@ -18,7 +18,6 @@ PremiumBridge is a premium session manager for offline-mode Minecraft Java serve
   - `ask-player`
 - Public API for other plugins
 - AddHeads integration for premium players
-- Public API for other plugins
 - Built-in language files
 
 ## Supported Auth Plugins
@@ -36,6 +35,8 @@ PremiumBridge is a premium session manager for offline-mode Minecraft Java serve
 - One supported auth plugin
 
 ## Installation
+
+To upgrade, stop the backend server, replace [PremiumBridge.jar](https://github.com/goshkow/PremiumBridge/releases/download/v1.0.5/PremiumBridge.jar) and start the server again. Keep your configuration and language files. Velocity Companion 1.0.3 is unchanged.
 
 1. Install `ProtocolLib`.
 2. Install `AuthMe` or `OpeNLogin`.
@@ -60,7 +61,7 @@ Spigot does not support this modern forwarding mode.
 
 ## Languages
 
-Bundled language files are created in `plugins/PremiumBridge/languages/`:
+At startup the plugin installs missing language files in `plugins/PremiumBridge/languages/`. Existing translations are preserved.
 
 - `en_US`
 - `ru_RU`
@@ -70,14 +71,17 @@ Bundled language files are created in `plugins/PremiumBridge/languages/`:
 - `uk_UA`
 - `es_ES`
 - `it_IT`
+- `zh_CN` (Simplified Chinese)
 
-Set the default language in `config.yml`:
+The default language is `en_US`. To use Simplified Chinese as the fallback, edit the existing `language` section in `config.yml`.
 
 ```yml
 language:
-  default: "en_US"
+  default: "zh_CN"
   auto-detect-client-locale: true
 ```
+
+Automatic detection tries the player's locale, then a matching language, then the configured fallback. Both `zh_CN` and `zh-CN` work. Set `auto-detect-client-locale` to `false` to use the configured language for everyone. Run `/premauthbridge reload` after editing translations.
 
 ## Migration Modes
 

@@ -13,6 +13,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +31,8 @@ public final class LanguageManager {
         "pl_PL",
         "uk_UA",
         "es_ES",
-        "it_IT"
+        "it_IT",
+        "zh_CN"
     );
 
     private final PremiumLoginPlugin plugin;
@@ -46,28 +49,55 @@ public final class LanguageManager {
             plugin.getLogger().warning("Could not create languages folder.");
         }
 
+        Map<String, File> existing = languageFiles(languagesFolder);
         for (String language : BUNDLED_LANGUAGES) {
-            plugin.saveResource("languages/" + language + ".yml", false);
+            // A server may already have a custom zh-CN.yml or zh_cn.yml.
+            if (!existing.containsKey(language)) {
+                plugin.saveResource("languages/" + language + ".yml", false);
+            }
         }
 
-        bundledEnglish = loadBundledEnglish();
-        appendMissingUpdateFields(languagesFolder);
+        bundledEnglish = loadBundledLanguage("en_US");
+        languageFiles(languagesFolder).forEach((locale, file) -> {
+            var update = bundledEnglish.getConfigurationSection("update");
+            if (BUNDLED_LANGUAGES.contains(locale) && !locale.equals("en_US")) {
+                var translated = loadBundledLanguage(locale).getConfigurationSection("update");
+                if (translated != null) {
+                    update = translated;
+                }
+            }
+            if (update != null) {
+                appendMissingUpdateFields(file.toPath(), update);
+            }
+        });
         reload();
     }
 
     void reload() {
         loadedLanguages.clear();
         File languagesFolder = new File(plugin.getDataFolder(), "languages");
-        File[] files = languagesFolder.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        languageFiles(languagesFolder).forEach((locale, file) ->
+            loadedLanguages.put(locale, YamlConfiguration.loadConfiguration(file)));
+    }
+
+    private Map<String, File> languageFiles(File languagesFolder) {
+        Map<String, File> result = new LinkedHashMap<>();
+        File[] files = languagesFolder.listFiles(file ->
+            file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".yml"));
         if (files == null) {
-            return;
+            return result;
         }
 
+        Arrays.sort(files, Comparator.comparing(File::getName));
         for (File file : files) {
             String name = file.getName();
-            String key = name.substring(0, name.length() - 4);
-            loadedLanguages.put(normalizeLocale(key), YamlConfiguration.loadConfiguration(file));
+            String locale = normalizeLocale(name.substring(0, name.length() - 4));
+            // If two equivalent names are present, prefer the canonical spelling.
+            if (name.equals(locale + ".yml") || !result.containsKey(locale)) {
+                result.put(locale, file);
+            }
         }
+        return result;
     }
 
     public String text(String key) {
@@ -106,19 +136,20 @@ public final class LanguageManager {
     }
 
     public Component component(Player player, String key, Map<String, String> placeholders) {
-        return LegacyComponentSerializer.legacyAmpersand().deserialize(text(player, key, placeholders));
+        return LegacyComponentSerializer.legacySection().deserialize(text(player, key, placeholders));
     }
 
     private YamlConfiguration resolveLanguage(Player player) {
         if (player != null && plugin.getConfig().getBoolean("language.auto-detect-client-locale", true)) {
-            YamlConfiguration exact = loadedLanguages.get(normalizeLocale(player.getLocale()));
+            String locale = normalizeLocale(player.getLocale());
+            YamlConfiguration exact = loadedLanguages.get(locale);
             if (exact != null) {
                 return exact;
             }
 
-            String lowered = normalizeLocale(player.getLocale()).toLowerCase(Locale.ROOT);
+            String languagePrefix = locale.split("_", 2)[0] + "_";
             for (Map.Entry<String, YamlConfiguration> entry : loadedLanguages.entrySet()) {
-                if (entry.getKey().toLowerCase(Locale.ROOT).startsWith(lowered.split("_")[0] + "_")) {
+                if (entry.getKey().startsWith(languagePrefix)) {
                     return entry.getValue();
                 }
             }
@@ -145,8 +176,8 @@ public final class LanguageManager {
         return bundledEnglish == null ? null : bundledEnglish.getString(key);
     }
 
-    private YamlConfiguration loadBundledEnglish() {
-        try (InputStream stream = plugin.getResource("languages/en_US.yml")) {
+    private YamlConfiguration loadBundledLanguage(String locale) {
+        try (InputStream stream = plugin.getResource("languages/" + locale + ".yml")) {
             if (stream == null) {
                 return new YamlConfiguration();
             }
@@ -155,7 +186,7 @@ public final class LanguageManager {
                 new InputStreamReader(stream, StandardCharsets.UTF_8)
             );
         } catch (IOException exception) {
-            plugin.getLogger().warning("Could not load bundled English language fallback: " + exception.getMessage());
+            plugin.getLogger().warning("Could not load bundled language " + locale + ": " + exception.getMessage());
             return new YamlConfiguration();
         }
     }
@@ -164,26 +195,6 @@ public final class LanguageManager {
      * Adds new update keys without replacing any existing language text or comments.
      * Existing server files are intentionally never overwritten.
      */
-    private void appendMissingUpdateFields(File languagesFolder) {
-        if (bundledEnglish == null) {
-            return;
-        }
-
-        var defaults = bundledEnglish.getConfigurationSection("update");
-        if (defaults == null) {
-            return;
-        }
-
-        File[] files = languagesFolder.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
-        if (files == null) {
-            return;
-        }
-
-        for (File file : files) {
-            appendMissingUpdateFields(file.toPath(), defaults);
-        }
-    }
-
     private void appendMissingUpdateFields(Path file, org.bukkit.configuration.ConfigurationSection defaults) {
         try {
             String content = Files.readString(file, StandardCharsets.UTF_8);
@@ -193,7 +204,6 @@ public final class LanguageManager {
             StringBuilder additions = new StringBuilder();
 
             for (String key : defaults.getKeys(false)) {
-                String path = "update." + key;
                 if (existingUpdate != null && existingUpdate.contains(key)) {
                     continue;
                 }
@@ -285,7 +295,7 @@ public final class LanguageManager {
             return "en_US";
         }
 
-        String normalized = locale.replace('-', '_');
+        String normalized = locale.trim().replace('-', '_');
         String[] parts = normalized.split("_", 2);
         if (parts.length == 1) {
             return parts[0].toLowerCase(Locale.ROOT);

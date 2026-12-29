@@ -36,6 +36,8 @@ PremiumBridge — это менеджер premium-сессий для оффла
 
 ## Установка
 
+Для обновления останови сервер, замени [PremiumBridge.jar](https://github.com/goshkow/PremiumBridge/releases/download/v1.0.5/PremiumBridge.jar) и запусти сервер снова. Сохрани настройки и файлы переводов. Установленный Velocity Companion 1.0.3 обновлять не требуется.
+
 1. Установи `ProtocolLib`.
 2. Установи `AuthMe` или `OpeNLogin`.
 3. Положи `PremiumBridge.jar` в папку `plugins/`.
@@ -58,7 +60,7 @@ Spigot не поддерживает этот режим modern forwarding.
 
 ## Локализации
 
-При первом запуске в `plugins/PremiumBridge/languages/` будут созданы файлы:
+При запуске плагин добавляет недостающие файлы в `plugins/PremiumBridge/languages/` и сохраняет существующие переводы.
 
 - `en_US`
 - `ru_RU`
@@ -68,14 +70,17 @@ Spigot не поддерживает этот режим modern forwarding.
 - `uk_UA`
 - `es_ES`
 - `it_IT`
+- `zh_CN` (упрощённый китайский)
 
-Настройка языка:
+По умолчанию используется `en_US`. Чтобы назначить русский запасным языком, измени раздел `language` в `config.yml`.
 
 ```yml
 language:
   default: "ru_RU"
   auto-detect-client-locale: true
 ```
+
+Плагин сначала ищет точную локаль игрока, затем перевод на том же языке. Если оба варианта отсутствуют, применяется `language.default`. Для упрощённого китайского подходят `zh_CN` и `zh-CN`. Чтобы задать единый язык для всех, установи `auto-detect-client-locale: false`. После правок перевода выполни `/premauthbridge reload`.
 
 ## Режимы миграции
 
